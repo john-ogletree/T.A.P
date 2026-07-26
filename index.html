@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3-Layer Localization Architecture Demo</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --accent: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-orange: #d29922;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: monospace; }
+    body { background: var(--bg); color: var(--text); padding: 2rem; max-width: 900px; margin: 0 auto; }
+    h1 { margin-bottom: 0.5rem; color: #fff; }
+    p.subtitle { margin-bottom: 2rem; color: #8b949e; }
+
+    .pipeline { display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
+    .layer { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+    .layer-title { font-weight: bold; margin-bottom: 0.75rem; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; }
+    .l1 { color: var(--accent); border-left: 4px solid var(--accent); }
+    .l2 { color: var(--accent-orange); border-left: 4px solid var(--accent-orange); }
+    .l3 { color: var(--accent-green); border-left: 4px solid var(--accent-green); }
+
+    pre { background: #010409; padding: 0.75rem; border-radius: 4px; font-size: 0.85rem; overflow-x: auto; color: #e6edf3; }
+    .controls { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem; background: var(--card-bg); padding: 1rem; border-radius: 8px; border: 1px solid var(--border); }
+    button { background: var(--accent); color: #000; border: none; padding: 0.5rem 1rem; font-weight: bold; cursor: pointer; border-radius: 4px; }
+    button:hover { opacity: 0.9; }
+    select { background: #010409; color: var(--text); border: 1px solid var(--border); padding: 0.5rem; border-radius: 4px; }
+    .output-box { font-size: 1.2rem; font-weight: bold; color: #fff; background: #010409; padding: 1rem; border-radius: 4px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+  <h1>Localization Engine</h1>
+  <p class="subtitle">Demonstrating Dictionaries $\rightarrow$ Lexicons $\rightarrow$ Sentence Compilers</p>
+
+  <div class="controls">
+    <label for="lang-select">Target Language:</label>
+    <select id="lang-select">
+      <option value="es">Spanish (es)</option>
+      <option value="en">English (en)</option>
+    </select>
+    <button id="run-btn">Run Engine Pipeline</button>
+  </div>
+
+  <div class="pipeline">
+    
+    <!-- LAYER 1 -->
+    <div class="layer l1">
+      <div class="layer-title">Layer 1: Raw Dictionaries</div>
+      <p style="margin-bottom:0.5rem; font-size: 0.85rem; color: #8b949e;">Individual letter/token mappings loaded from data files.</p>
+      <pre id="l1-out">...</pre>
+    </div>
+
+    <!-- LAYER 2 -->
+    <div class="layer l2">
+      <div class="layer-title">Layer 2: Lexicon Transformer</div>
+      <p style="margin-bottom:0.5rem; font-size: 0.85rem; color: #8b949e;">Normalizes raw dictionary entries into categorized grammatical tokens.</p>
+      <pre id="l2-out">...</pre>
+    </div>
+
+    <!-- LAYER 3 -->
+    <div class="layer l3">
+      <div class="layer-title">Layer 3: Sentence Compiler Output</div>
+      <p style="margin-bottom:0.5rem; font-size: 0.85rem; color: #8b949e;">Assembles tokens using language-specific syntax & capitalization rules.</p>
+      <div class="output-box" id="l3-out">...</div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- LAYER 1: Raw Dictionaries ---
+    const RawDictionaries = {
+      en: {
+        letters: { "a": "a", "b": "b", "c": "c" },
+        words: { "a": "a", "system": "system", "active": "active" }
+      },
+      es: {
+        letters: { "a": "una", "b": "be", "c": "ce" },
+        words: { "a": "una", "system": "sistema", "active": "activo" }
+      }
+    };
+
+    // --- LAYER 2: Lexicon Engine ---
+    function buildLexicon(lang) {
+      const raw = RawDictionaries[lang];
+      return {
+        article: raw.words["a"],
+        noun: raw.words["system"],
+        adjective: raw.words["active"],
+        letter_a: raw.letters["a"]
+      };
+    }
+
+    // --- LAYER 3: Sentence Compiler ---
+    function compileSentence(lexicon, lang) {
+      if (lang === 'es') {
+        // Spanish Syntax: [Article] + [Noun] + [Adjective]
+        const rawSentence = `${lexicon.article} ${lexicon.noun} ${lexicon.adjective}`;
+        return rawSentence.charAt(0).toUpperCase() + rawSentence.slice(1) + ".";
+      } else {
+        // English Syntax: [Article] + [Adjective] + [Noun]
+        const rawSentence = `${lexicon.article} ${lexicon.adjective} ${lexicon.noun}`;
+        return rawSentence.charAt(0).toUpperCase() + rawSentence.slice(1) + ".";
+      }
+    }
+
+    // --- DOM Pipeline Execution ---
+    function executePipeline() {
+      const selectedLang = document.getElementById('lang-select').value;
+
+      // Render Layer 1
+      const l1Data = RawDictionaries[selectedLang];
+      document.getElementById('l1-out').textContent = JSON.stringify(l1Data, null, 2);
+
+      // Render Layer 2
+      const lexicon = buildLexicon(selectedLang);
+      document.getElementById('l2-out').textContent = JSON.stringify(lexicon, null, 2);
+
+      // Render Layer 3
+      const compiledText = compileSentence(lexicon, selectedLang);
+      document.getElementById('l3-out').textContent = compiledText;
+    }
+
+    document.getElementById('run-btn').addEventListener('click', executePipeline);
+    document.getElementById('lang-select').addEventListener('change', executePipeline);
+
+    // Initial Run
+    executePipeline();
+  </script>
+</body>
+</html>
